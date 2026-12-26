@@ -269,8 +269,16 @@ public class SettingsActivity extends Activity {
                 startActivity(new Intent(this, KeepAliveActivity.class))));
         panel.addView(keepCard, lp(22, 0));
 
-        panel.addView(text("切切开手电 1.0",
-                12, Color.rgb(160, 164, 170), false), lp(26, 0));
+        TextView footer = text("切切开手电 1.0 · github.com/nhdruhf-creator/chop-torch",
+                12, Color.rgb(120, 130, 145), false);
+        footer.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/nhdruhf-creator/chop-torch")));
+            } catch (Exception ignored) {
+            }
+        });
+        panel.addView(footer, lp(26, 0));
     }
 
     private View actionRow(String title, View.OnClickListener listener) {

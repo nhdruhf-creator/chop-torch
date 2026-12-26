@@ -206,8 +206,16 @@ public class MainActivity extends Activity {
                     } else {
                         new AlertDialog.Builder(this)
                                 .setTitle("切切开手电 1.0")
-                                .setMessage("切动两次开关手电。")
-                                .setPositiveButton("知道了", null)
+                                .setMessage("切动两次开关手电。\n\n开源地址：\ngithub.com/nhdruhf-creator/chop-torch")
+                                .setPositiveButton("打开 GitHub", (dd, ww) -> {
+                                    try {
+                                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(
+                                                        "https://github.com/nhdruhf-creator/chop-torch")));
+                                    } catch (Exception ignored) {
+                                    }
+                                })
+                                .setNegativeButton("关闭", null)
                                 .show();
                     }
                 })
