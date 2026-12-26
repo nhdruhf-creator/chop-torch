@@ -46,6 +46,9 @@ public final class ChopDetector {
 
     // Latest gyro magnitude.
     private float gyroMag;
+    private float gyroX, gyroY, gyroZ;
+    private float pulseStartGx, pulseStartGy, pulseStartGz;
+    private float peakPitchRatio;
 
     // Current pulse tracking.
     private boolean inPulse;
@@ -126,7 +129,15 @@ public final class ChopDetector {
     }
 
     public void onGyro(float x, float y, float z) {
+        gyroX = x; gyroY = y; gyroZ = z;
         gyroMag = (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    // A chop pitches around the X axis (top of phone tilts forward/back).
+    // Flipping the phone over rolls around Y or spins around Z.
+    private boolean pitchDominant() {
+        return !gyroAvailable || gyroMag < 0.1f
+                || Math.abs(gyroX) >= gyroMag * 0.45f;
     }
 
     public void onAccel(long timeNs, float x, float y, float z) {
@@ -169,11 +180,14 @@ public final class ChopDetector {
                 peakTimeNs = timeNs;
                 peakAccel = mag;
                 peakGyro = gyroMag;
+                pulseStartGx = gx; pulseStartGy = gy; pulseStartGz = gz;
+                peakPitchRatio = gyroMag > 0.1f
+                        ? Math.abs(gyroX) / gyroMag : 1f;
                 // Early trigger: a second pulse crossing the full threshold
                 // with full rotation speed, inside the double-chop window,
                 // is already a chop. Firing now instead of waiting for the
                 // pulse to end cuts ~100-200 ms of felt delay.
-                if (lastPulsePeakNs > 0 && gyroMag >= gyroThreshold) {
+                if (lastPulsePeakNs > 0 && gyroMag >= gyroThreshold && pitchDominant()) {
                     long sinceFirst = timeNs - lastPulsePeakNs;
                     if (sinceFirst >= 120_000_000L && sinceFirst <= 1_100_000_000L) {
                         triggeredThisPulse = true;
@@ -195,6 +209,10 @@ public final class ChopDetector {
             peakTimeNs = timeNs;
         }
         if (gyroMag > peakGyro) peakGyro = gyroMag;
+        if (gyroMag > 0.1f) {
+            float r = Math.abs(gyroX) / gyroMag;
+            if (r > peakPitchRatio) peakPitchRatio = r;
+        }
 
         boolean fell = mag < accelThreshold * 0.65f;
         boolean timedOut = timeNs - pulseStartNs > PULSE_TIMEOUT_NS;
@@ -211,6 +229,22 @@ public final class ChopDetector {
         }
         // The rotation must also have been fast at some point in the pulse;
         // pure shaking / dropping without rotation is not a chop.
+        if (gyroAvailable && peakPitchRatio < 0.45f) {
+            listener.onReject("翻转动作", peakAccel, peakGyro);
+            return;
+        }
+        // Gravity direction flipped during the pulse = phone turned over.
+        float g0 = (float) Math.sqrt(pulseStartGx * pulseStartGx
+                + pulseStartGy * pulseStartGy + pulseStartGz * pulseStartGz);
+        float g1 = (float) Math.sqrt(gx * gx + gy * gy + gz * gz);
+        if (g0 > 1f && g1 > 1f) {
+            float dot = (pulseStartGx * gx + pulseStartGy * gy
+                    + pulseStartGz * gz) / (g0 * g1);
+            if (dot < 0.2f) {
+                listener.onReject("翻转动作", peakAccel, peakGyro);
+                return;
+            }
+        }
         if (gyroAvailable && peakGyro < gyroThreshold) {
             listener.onReject("旋转不够", peakAccel, peakGyro);
             return;
