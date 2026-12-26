@@ -269,7 +269,7 @@ public class SettingsActivity extends Activity {
                 startActivity(new Intent(this, KeepAliveActivity.class))));
         panel.addView(keepCard, lp(22, 0));
 
-        TextView footer = text("切切开手电 1.0 · github.com/nhdruhf-creator/chop-torch",
+        TextView footer = text("切切开手电 1.0.1 · github.com/nhdruhf-creator/chop-torch",
                 12, Color.rgb(120, 130, 145), false);
         footer.setOnClickListener(v -> {
             try {

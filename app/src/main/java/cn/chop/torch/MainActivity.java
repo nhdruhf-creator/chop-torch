@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
                         Torch.requestAddTile(this);
                     } else {
                         new AlertDialog.Builder(this)
-                                .setTitle("切切开手电 1.0")
+                                .setTitle("切切开手电 1.0.1")
                                 .setMessage("切动两次开关手电。\n\n开源地址：\ngithub.com/nhdruhf-creator/chop-torch")
                                 .setPositiveButton("打开 GitHub", (dd, ww) -> {
                                     try {

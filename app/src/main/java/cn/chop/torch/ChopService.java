@@ -43,6 +43,8 @@ public class ChopService extends Service implements SensorEventListener,
     private Sensor accel, gyro, proximity;
     private ChopDetector detector;
     private Torch torch;
+    private long bootGraceUntil;
+    private volatile boolean shuttingDown;
     private SharedPreferences prefs;
     private PowerManager.WakeLock wakeLock;
     private volatile boolean screenOn = true;
@@ -83,6 +85,7 @@ public class ChopService extends Service implements SensorEventListener,
         prefs.registerOnSharedPreferenceChangeListener(this);
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         torch = new Torch(this);
+        bootGraceUntil = System.currentTimeMillis() + 10000;
         torch.register();
         torchRef = torch;
 
@@ -139,12 +142,21 @@ public class ChopService extends Service implements SensorEventListener,
                     ChopLog.log("息屏");
                     lastMotionMs = System.currentTimeMillis();
                 }
+                if (Intent.ACTION_SHUTDOWN.equals(i.getAction())
+                        || "android.intent.action.REBOOT".equals(i.getAction())) {
+                    shuttingDown = true;
+                    ChopLog.log("关机/重启，停检测关手电");
+                    if (torch != null && torch.on) torch.set(false);
+                    if (sm != null) sm.unregisterListener(ChopService.this);
+                }
                 if (!sleeping) applySampling();
             }
         };
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_SHUTDOWN);
+        f.addAction("android.intent.action.REBOOT");
         registerReceiver(screenReceiver, f);
 
         startForegroundCompat();
@@ -294,7 +306,7 @@ public class ChopService extends Service implements SensorEventListener,
      * pocket guard on.
      */
     private void applySampling() {
-        if (sm == null) return;
+        if (sm == null || shuttingDown) return;
         if (accel != null) sm.unregisterListener(this, accel);
         if (gyro != null) sm.unregisterListener(this, gyro);
         if (proximity != null) sm.unregisterListener(this, proximity);

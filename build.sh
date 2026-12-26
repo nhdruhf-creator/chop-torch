@@ -17,8 +17,8 @@ fi
 BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
 ANDROID_JAR="$ANDROID_HOME/platforms/android-36/android.jar"
 KS="$PROJ/build-env/chop-torch.keystore"
-VERSION_CODE=42
-VERSION_NAME=1.0
+VERSION_CODE=46
+VERSION_NAME=1.0.1
 OUT_APK="$PROJ/切切开手电-$VERSION_NAME.apk"
 export PATH="$JAVA_HOME/bin:$BUILD_TOOLS:$PATH"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
